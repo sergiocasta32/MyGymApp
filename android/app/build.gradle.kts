@@ -58,6 +58,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     // KSP genera en compilación el código de Room (las clases que implementan los DAO).
     ksp(libs.androidx.room.compiler)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
