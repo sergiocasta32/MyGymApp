@@ -8,14 +8,19 @@ import com.sergiocv.mygymapp.data.remote.ExercisePageDto
 import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
 import com.sergiocv.mygymapp.model.Exercise
+import com.sergiocv.mygymapp.model.matchesQuery
+import com.sergiocv.mygymapp.model.normalizeForSearch
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -49,12 +54,14 @@ class RoomExerciseCatalog(
     }
 
     private suspend fun sync() {
-        var state = dao.getSyncState() ?: SyncStateEntity(
-            nextCursor = null,
-            total = null,
-            complete = false,
-            namesVersion = names.version,
-        )
+        var state = dao.getSyncState()
+            ?.let { applyNewNamesIfNeeded(it) }
+            ?: SyncStateEntity(
+                nextCursor = null,
+                total = null,
+                complete = false,
+                namesVersion = names.version,
+            )
         while (!state.complete) {
             _syncStatus.value = SyncStatus.Running(saved = dao.count(), total = state.total)
 
@@ -107,9 +114,37 @@ class RoomExerciseCatalog(
         _syncStatus.value = SyncStatus.Failed(saved = dao.count(), total = state.total, reason = reason)
     }
 
-    // La Task 11 implementa las consultas.
+    /**
+     * Los filtros los hace Room (SQL); la búsqueda por texto y el orden, Kotlin, porque la
+     * búsqueda necesita todas las palabras y sin tildes. flowOn: ese trabajo va fuera del
+     * hilo principal, para no trabar la pantalla al escribir.
+     */
     override fun observe(query: String, bodyPart: BodyPart?, equipment: Equipment?): Flow<List<Exercise>> =
-        TODO("Task 11")
+        dao.observe(bodyPart?.apiName, equipment?.apiName)
+            .map { entities ->
+                entities
+                    .filter { matchesQuery(it.searchText, query) }
+                    .map { it.toExercise() }
+                    // La clave de orden se calcula una vez por ejercicio, no en cada comparación.
+                    .map { it to normalizeForSearch(it.name) }
+                    .sortedBy { (_, sortKey) -> sortKey }
+                    .map { (exercise, _) -> exercise }
+            }
+            .flowOn(Dispatchers.Default)
 
-    override fun observeById(id: String): Flow<Exercise?> = TODO("Task 11")
+    override fun observeById(id: String): Flow<Exercise?> =
+        dao.observeById(id).map { it?.toExercise() }
+
+    /**
+     * Si la app trae una tabla de traducciones nueva, recalcula en local los nombres y el texto
+     * de búsqueda de lo ya guardado (sin llamar a la API). La versión se guarda al final: si la
+     * app se cierra a mitad, la próxima vez se repite entero.
+     */
+    private suspend fun applyNewNamesIfNeeded(state: SyncStateEntity): SyncStateEntity {
+        if (state.namesVersion == names.version) return state
+        dao.upsertAll(dao.getAll().map { it.withNames(names) })
+        val updated = state.copy(namesVersion = names.version)
+        dao.saveSyncState(updated)
+        return updated
+    }
 }
