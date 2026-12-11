@@ -9,7 +9,8 @@ import androidx.navigation.toRoute
 import com.sergiocv.mygymapp.ui.catalog.CatalogScreen
 import com.sergiocv.mygymapp.ui.catalog.CatalogViewModel
 import com.sergiocv.mygymapp.ui.credits.CreditsScreen
-import com.sergiocv.mygymapp.ui.detail.ExerciseDetailPlaceholder
+import com.sergiocv.mygymapp.ui.detail.ExerciseDetailScreen
+import com.sergiocv.mygymapp.ui.detail.ExerciseDetailViewModel
 import kotlinx.serialization.Serializable
 
 // Rutas de la navegación. @Serializable: Navigation las convierte en la "dirección" de cada
@@ -39,7 +40,10 @@ fun MyGymApp() {
         }
         composable<ExerciseDetailRoute> { entry ->
             val route = entry.toRoute<ExerciseDetailRoute>()
-            ExerciseDetailPlaceholder(exerciseId = route.exerciseId, onBack = { navController.popBackStack() })
+            ExerciseDetailScreen(
+                viewModel = viewModel(factory = ExerciseDetailViewModel.factory(route.exerciseId)),
+                onBack = { navController.popBackStack() },
+            )
         }
         composable<CreditsRoute> {
             CreditsScreen(onBack = { navController.popBackStack() })
