@@ -17,8 +17,11 @@ fun parseKgToGrams(text: String): Long? {
     // Grupo opcional sin coincidencia → "". "5" → "500" gramos; "" → "000".
     val grams = match.groupValues[2].padEnd(3, '0').toLong()
     val total = kilos * 1000 + grams
-    return total.takeIf { it in 0..MAX_WEIGHT_GRAMS }
+    return total.takeIf(::isValidWeightGrams)
 }
+
+/** Peso guardable: entre 0 (peso corporal) y [MAX_WEIGHT_GRAMS]. */
+fun isValidWeightGrams(grams: Long): Boolean = grams in 0..MAX_WEIGHT_GRAMS
 
 /** Gramos → texto para la UI: 82500 → "82,5 kg"; 80000 → "80 kg". */
 fun formatGrams(grams: Long): String = "${gramsToInput(grams)} kg"
