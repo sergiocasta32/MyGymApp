@@ -1,0 +1,16 @@
+# Normaliza los finales de línea: LF dentro del repositorio
+* text=auto
+
+# Scripts de Linux/macOS: siempre LF (con CRLF dejan de ejecutarse)
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Scripts de Windows: siempre CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binarios: git no debe tocarlos
+*.jar binary
+*.png binary
+*.jpg binary
+*.webp binary
