@@ -17,7 +17,7 @@ Para qué sirve:
 
 1. **Uso real**: cuatro usuarias la usarán en el gimnasio.
    El catálogo es la base de las rutinas (fase 2) y del entreno en vivo (fase 3).
-2. **Portfolio**: el repositorio es público (`github.com/sergiocasta32/MyGymApp`).
+2. **Portfolio**: el repositorio es público.
    El código y el historial de commits tienen que estar limpios y ser explicables.
 3. **Aprendizaje**: Room,
    Retrofit, la descarga paginada y Coil son conceptos nuevos respecto a MisGastos.
