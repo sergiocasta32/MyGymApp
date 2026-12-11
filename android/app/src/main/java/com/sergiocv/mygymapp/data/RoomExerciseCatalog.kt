@@ -12,6 +12,7 @@ import com.sergiocv.mygymapp.model.matchesQuery
 import com.sergiocv.mygymapp.model.normalizeForSearch
 import com.sergiocv.mygymapp.model.withoutDuplicates
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
 /** Tope de espera por un Retry-After: más de un minuto parecería que la app se ha colgado. */
@@ -54,12 +54,37 @@ class RoomExerciseCatalog(
     /** La descarga en marcha, si la hay. Sirve para no lanzar dos a la vez. */
     private var syncJob: Job? = null
 
+    /** Último total conocido, para el mensaje de error. */
+    private var lastKnownTotal: Int? = null
+
+    /**
+     * @Synchronized: la Application (hilo de fondo) y el ViewModel (hilo principal) lo llaman casi
+     * a la vez al arrancar. Sin el candado, los dos podrían ver "no hay descarga" y lanzar una cada uno.
+     */
+    @Synchronized
     override fun startSync() {
         if (syncJob?.isActive == true) return
         syncJob = scope.launch { sync() }
     }
 
+    /**
+     * Ningún error puede escaparse de aquí: en appScope, una excepción sin capturar cierra la app.
+     * Todo acaba en Failed y se puede reintentar.
+     */
     private suspend fun sync() {
+        try {
+            downloadRemainingPages()
+        } catch (e: CancellationException) {
+            throw e // cancelar no es un error: se deja pasar
+        } catch (e: IOException) {
+            fail(FailureReason.NO_CONNECTION)
+        } catch (e: Exception) {
+            // Error HTTP, JSON inesperado, fallo de la base de datos (disco lleno)…
+            fail(FailureReason.SERVER)
+        }
+    }
+
+    private suspend fun downloadRemainingPages() {
         var state = dao.getSyncState()
             ?.let { applyNewNamesIfNeeded(it) }
             ?: SyncStateEntity(
@@ -68,29 +93,20 @@ class RoomExerciseCatalog(
                 complete = false,
                 namesVersion = names.version,
             )
+        lastKnownTotal = state.total
         while (!state.complete) {
             _syncStatus.value = SyncStatus.Running(saved = dao.count(), total = state.total)
 
-            val page = try {
-                fetchWithRetry(after = state.nextCursor)
-            } catch (e: IOException) {
-                fail(FailureReason.NO_CONNECTION, state)
-                return
-            } catch (e: HttpException) {
-                fail(FailureReason.SERVER, state)
-                return
-            } catch (e: SerializationException) {
-                // La API ha mandado algo que no es el JSON esperado.
-                fail(FailureReason.SERVER, state)
-                return
-            }
+            val page = fetchWithRetry(after = state.nextCursor)
+            // "Hay más" sin cursor: no se puede seguir, pero tampoco está completo. Error reintentable.
+            check(!page.meta.hasNextPage || page.meta.nextCursor != null) { "Página sin cursor" }
 
             state = state.copy(
                 nextCursor = page.meta.nextCursor ?: state.nextCursor,
                 total = page.meta.total ?: state.total,
-                // Sin cursor no se puede pedir la siguiente: se da por terminada para no repetir.
-                complete = !page.meta.hasNextPage || page.meta.nextCursor == null,
+                complete = !page.meta.hasNextPage,
             )
+            lastKnownTotal = state.total
             dao.savePage(page.data.map { it.toEntity(names) }, state)
 
             if (!state.complete) {
@@ -123,8 +139,16 @@ class RoomExerciseCatalog(
             ?.takeIf { it >= 0 }
             ?.let { minOf(it * 1_000, MAX_RETRY_AFTER_MILLIS) }
 
-    private suspend fun fail(reason: FailureReason, state: SyncStateEntity) {
-        _syncStatus.value = SyncStatus.Failed(saved = dao.count(), total = state.total, reason = reason)
+    private suspend fun fail(reason: FailureReason) {
+        // Si la base de datos está fallando, count() también puede fallar: se enseña 0.
+        val saved = try {
+            dao.count()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            0
+        }
+        _syncStatus.value = SyncStatus.Failed(saved = saved, total = lastKnownTotal, reason = reason)
     }
 
     /**

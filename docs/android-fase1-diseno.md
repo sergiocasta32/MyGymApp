@@ -1,6 +1,6 @@
 # MyGymApp Android · Diseño de la fase 1 (modelo y catálogo)
 
-Fecha: 2026-12-11 · Estado: aprobado (2026-12-11)
+Fecha: 2026-12-11 · Estado: implementado (2026-12-12)
 
 Idea completa del producto: el documento de idea del proyecto
 (fuera del repo). Arquitectura de referencia: el proyecto MisGastos

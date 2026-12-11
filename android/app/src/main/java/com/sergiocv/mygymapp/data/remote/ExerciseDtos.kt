@@ -33,9 +33,13 @@ data class PageMetaDto(
     val nextCursor: String? = null,
 )
 
-/** Respuesta de GET /exercises: una tanda de ejercicios y su paginación. */
+/**
+ * Respuesta de GET /exercises: una tanda de ejercicios y su paginación.
+ * [meta] es obligatorio a propósito: una respuesta sin él (un error o un mantenimiento) debe
+ * fallar al decodificar, no parecer "no hay más páginas".
+ */
 @Serializable
 data class ExercisePageDto(
-    val meta: PageMetaDto = PageMetaDto(),
+    val meta: PageMetaDto,
     val data: List<ExerciseDto> = emptyList(),
 )

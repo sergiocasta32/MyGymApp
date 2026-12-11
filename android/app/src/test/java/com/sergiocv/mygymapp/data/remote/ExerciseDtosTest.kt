@@ -1,5 +1,6 @@
 package com.sergiocv.mygymapp.data.remote
 
+import kotlinx.serialization.SerializationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +28,15 @@ class ExerciseDtosTest {
         assertEquals("upward facing dog", page.data[0].name)
         assertEquals(listOf("back"), page.data[0].bodyParts)
         assertEquals(listOf("deltoids", "pectorals"), page.data[0].secondaryMuscles)
+    }
+
+    /**
+     * Una respuesta sin "meta" (p. ej. {"success":false,"error":"…"} en un mantenimiento) debe
+     * fallar al decodificar: si no, parecería "no hay más páginas" y el catálogo quedaría a medias.
+     */
+    @Test(expected = SerializationException::class)
+    fun responseWithoutMeta_isAnError() {
+        exerciseDbJson.decodeFromString<ExercisePageDto>("""{"success":false,"error":"maintenance"}""")
     }
 
     @Test

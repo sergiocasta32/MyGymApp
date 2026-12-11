@@ -36,7 +36,11 @@ class FakeExerciseDao : ExerciseDao {
 
     override suspend fun count(): Int = exercises.value.size
 
+    /** Si no es null, upsertAll lo lanza: simula un fallo de la base de datos (disco lleno…). */
+    var failOnWrite: Throwable? = null
+
     override suspend fun upsertAll(items: List<ExerciseEntity>) {
+        failOnWrite?.let { throw it }
         exercises.value = exercises.value + items.associateBy { it.id }
     }
 

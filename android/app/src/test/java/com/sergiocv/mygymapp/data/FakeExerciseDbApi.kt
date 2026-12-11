@@ -22,7 +22,12 @@ class FakeExerciseDbApi : ExerciseDbApi {
 
     private val errors = mutableMapOf<String?, ArrayDeque<Throwable>>()
 
-    private val pages: Map<String?, ExercisePageDto> = mapOf(
+    /** Sustituye la respuesta para un cursor (para probar respuestas raras de la API). */
+    fun replacePage(cursor: String?, page: ExercisePageDto) {
+        pages[cursor] = page
+    }
+
+    private val pages: MutableMap<String?, ExercisePageDto> = mutableMapOf(
         null to page("a1", "a2", next = "a2"),
         "a2" to page("b1", "b2", next = "b2"),
         "b2" to page("c1", "c2", next = null),
