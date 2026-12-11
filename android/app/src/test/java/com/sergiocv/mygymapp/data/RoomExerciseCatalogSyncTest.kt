@@ -101,6 +101,37 @@ class RoomExerciseCatalogSyncTest {
         assertEquals(listOf(null, null, null, "a2", "b2"), api.requests)
     }
 
+    /** La API manda "Retry-After: 10": no se vuelve a pedir antes de esos 10 segundos. */
+    @Test
+    fun honorsRetryAfterHeader() = runTest {
+        api.failNext(null, httpError(429, retryAfterSeconds = 10))
+        val catalog = catalog()
+
+        catalog.startSync()
+        runCurrent()
+        advanceTimeBy(9_999)
+        runCurrent()
+        assertEquals(1, api.requests.size)
+
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(2, api.requests.size)
+    }
+
+    /** Un Retry-After desmesurado no deja la descarga parada más de un minuto. */
+    @Test
+    fun retryAfter_isCappedAtOneMinute() = runTest {
+        api.failNext(null, httpError(429, retryAfterSeconds = 3_600))
+        val catalog = catalog()
+
+        catalog.startSync()
+        runCurrent()
+        advanceTimeBy(60_000)
+        runCurrent()
+
+        assertEquals(2, api.requests.size)
+    }
+
     @Test
     fun stopsAfterMaxRetries() = runTest {
         api.failNext(null, *Array(10) { httpError(429) })
