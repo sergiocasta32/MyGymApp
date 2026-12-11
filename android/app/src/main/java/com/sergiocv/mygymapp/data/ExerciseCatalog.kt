@@ -1,8 +1,8 @@
 package com.sergiocv.mygymapp.data
 
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
 import com.sergiocv.mygymapp.model.Exercise
+import com.sergiocv.mygymapp.model.Muscle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -35,8 +35,11 @@ interface ExerciseCatalog {
     /** Empieza la descarga o la retoma. No hace nada si ya está en marcha o completa. */
     fun startSync()
 
-    /** Ejercicios que coinciden con la búsqueda y los filtros (null = sin filtro). Se actualiza solo. */
-    fun observe(query: String, bodyPart: BodyPart?, equipment: Equipment?): Flow<List<Exercise>>
+    /**
+     * Ejercicios que coinciden con la búsqueda y los filtros (null = sin filtro). Se actualiza solo.
+     * [muscle] filtra por músculo principal, como Hevy.
+     */
+    fun observe(query: String, muscle: Muscle?, equipment: Equipment?): Flow<List<Exercise>>
 
     /** Un ejercicio por id, o null si no existe. */
     fun observeById(id: String): Flow<Exercise?>

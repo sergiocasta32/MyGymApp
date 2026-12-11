@@ -2,8 +2,8 @@ package com.sergiocv.mygymapp.data
 
 import com.sergiocv.mygymapp.data.local.SyncStateEntity
 import com.sergiocv.mygymapp.data.remote.ExerciseDto
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
+import com.sergiocv.mygymapp.model.Muscle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -36,10 +36,10 @@ class RoomExerciseCatalogQueryTest {
     private suspend fun givenSavedCatalog() {
         dao.upsertAll(
             listOf(
-                ExerciseDto("bench", "barbell bench press", bodyParts = listOf("chest"), equipments = listOf("barbell")),
-                ExerciseDto("squat", "barbell full squat", bodyParts = listOf("upper legs"), equipments = listOf("barbell")),
-                ExerciseDto("abs", "crunch floor", bodyParts = listOf("waist"), equipments = listOf("bodyweight")),
-                ExerciseDto("calf", "standing calf raise", bodyParts = listOf("lower legs"), equipments = listOf("bodyweight")),
+                ExerciseDto("bench", "barbell bench press", targetMuscles = listOf("pectorals"), equipments = listOf("barbell")),
+                ExerciseDto("squat", "barbell full squat", targetMuscles = listOf("quadriceps"), equipments = listOf("barbell")),
+                ExerciseDto("abs", "crunch floor", targetMuscles = listOf("abdominals"), equipments = listOf("bodyweight")),
+                ExerciseDto("calf", "standing calf raise", targetMuscles = listOf("calves"), equipments = listOf("bodyweight")),
             ).map { it.toEntity(namesV1) },
         )
         dao.syncState = SyncStateEntity(nextCursor = "calf", total = 4, complete = true, namesVersion = 1)
@@ -59,10 +59,10 @@ class RoomExerciseCatalogQueryTest {
         givenSavedCatalog()
         val catalog = catalog()
 
-        catalog.observe("", BodyPart.CHEST, null).first()
+        catalog.observe("", Muscle.PECTORALS, null).first()
         catalog.observe("", null, Equipment.BARBELL).first()
 
-        assertEquals(listOf<Pair<String?, String?>>("chest" to null, null to "barbell"), dao.observeCalls)
+        assertEquals(listOf<Pair<String?, String?>>("pectorals" to null, null to "barbell"), dao.observeCalls)
     }
 
     @Test

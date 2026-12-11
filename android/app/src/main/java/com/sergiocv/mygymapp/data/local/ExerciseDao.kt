@@ -14,18 +14,18 @@ import kotlinx.coroutines.flow.Flow
 interface ExerciseDao {
 
     /**
-     * Ejercicios filtrados por parte del cuerpo y material (null = sin filtro).
+     * Ejercicios filtrados por músculo principal y material (null = sin filtro).
      * Las listas están guardadas como JSON, así que se busca el valor entre comillas:
      * '"back"' no encuentra '"upper back"'.
      */
     @Query(
         """
         SELECT * FROM exercises
-        WHERE (:bodyPart IS NULL OR bodyParts LIKE '%"' || :bodyPart || '"%')
+        WHERE (:muscle IS NULL OR targetMuscles LIKE '%"' || :muscle || '"%')
           AND (:equipment IS NULL OR equipments LIKE '%"' || :equipment || '"%')
         """,
     )
-    fun observe(bodyPart: String?, equipment: String?): Flow<List<ExerciseEntity>>
+    fun observe(muscle: String?, equipment: String?): Flow<List<ExerciseEntity>>
 
     @Query("SELECT * FROM exercises WHERE id = :id")
     fun observeById(id: String): Flow<ExerciseEntity?>

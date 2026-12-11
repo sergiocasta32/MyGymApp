@@ -35,7 +35,7 @@ class ExerciseDaoTest {
 
     private fun exercise(
         id: String,
-        bodyParts: List<String> = listOf("chest"),
+        targetMuscles: List<String> = listOf("pectorals"),
         equipments: List<String> = listOf("barbell"),
     ) = ExerciseEntity(
         id = id,
@@ -43,25 +43,25 @@ class ExerciseDaoTest {
         nameEs = null,
         searchText = "name $id",
         gifUrl = "https://static.exercisedb.dev/media/$id.gif",
-        bodyParts = bodyParts,
+        bodyParts = listOf("chest"),
         equipments = equipments,
-        targetMuscles = emptyList(),
+        targetMuscles = targetMuscles,
         secondaryMuscles = emptyList(),
         instructions = emptyList(),
     )
 
     @Test
-    fun observe_byBodyPart() = runTest {
-        dao.upsertAll(listOf(exercise("a", bodyParts = listOf("chest")), exercise("b", bodyParts = listOf("back"))))
+    fun observe_byTargetMuscle() = runTest {
+        dao.upsertAll(listOf(exercise("a", targetMuscles = listOf("pectorals")), exercise("b", targetMuscles = listOf("latissimus dorsi"))))
 
-        assertEquals(listOf("a"), dao.observe(bodyPart = "chest", equipment = null).first().map { it.id })
+        assertEquals(listOf("a"), dao.observe(muscle = "pectorals", equipment = null).first().map { it.id })
     }
 
     @Test
     fun observe_byEquipment() = runTest {
         dao.upsertAll(listOf(exercise("a", equipments = listOf("barbell")), exercise("b", equipments = listOf("dumbbell"))))
 
-        assertEquals(listOf("b"), dao.observe(bodyPart = null, equipment = "dumbbell").first().map { it.id })
+        assertEquals(listOf("b"), dao.observe(muscle = null, equipment = "dumbbell").first().map { it.id })
     }
 
     @Test
@@ -74,9 +74,9 @@ class ExerciseDaoTest {
     /** "back" no debe encontrar un ejercicio que solo tiene "upper back". */
     @Test
     fun observe_matchesWholeValueOnly() = runTest {
-        dao.upsertAll(listOf(exercise("a", bodyParts = listOf("upper back"))))
+        dao.upsertAll(listOf(exercise("a", targetMuscles = listOf("upper back"))))
 
-        assertEquals(emptyList<String>(), dao.observe(bodyPart = "back", equipment = null).first().map { it.id })
+        assertEquals(emptyList<String>(), dao.observe(muscle = "back", equipment = null).first().map { it.id })
     }
 
     @Test

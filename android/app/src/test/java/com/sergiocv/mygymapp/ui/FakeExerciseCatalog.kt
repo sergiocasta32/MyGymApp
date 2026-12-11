@@ -2,9 +2,9 @@ package com.sergiocv.mygymapp.ui
 
 import com.sergiocv.mygymapp.data.ExerciseCatalog
 import com.sergiocv.mygymapp.data.SyncStatus
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
 import com.sergiocv.mygymapp.model.Exercise
+import com.sergiocv.mygymapp.model.Muscle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -19,7 +19,7 @@ class FakeExerciseCatalog : ExerciseCatalog {
         private set
 
     /** Parámetros de cada llamada a observe(), en orden. */
-    val observeCalls = mutableListOf<Triple<String, BodyPart?, Equipment?>>()
+    val observeCalls = mutableListOf<Triple<String, Muscle?, Equipment?>>()
 
     /** Lo que emite observe(), sean cuales sean los filtros. */
     val results = MutableStateFlow<List<Exercise>>(emptyList())
@@ -34,8 +34,8 @@ class FakeExerciseCatalog : ExerciseCatalog {
         startSyncCalls++
     }
 
-    override fun observe(query: String, bodyPart: BodyPart?, equipment: Equipment?): Flow<List<Exercise>> {
-        observeCalls += Triple(query, bodyPart, equipment)
+    override fun observe(query: String, muscle: Muscle?, equipment: Equipment?): Flow<List<Exercise>> {
+        observeCalls += Triple(query, muscle, equipment)
         return results
     }
 

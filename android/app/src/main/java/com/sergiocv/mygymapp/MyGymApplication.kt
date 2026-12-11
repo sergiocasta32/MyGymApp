@@ -7,6 +7,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.gif.AnimatedImageDecoder
 import coil3.gif.GifDecoder
+import kotlinx.coroutines.launch
 
 /**
  * Se crea antes que cualquier pantalla y vive mientras viva el proceso de la app.
@@ -23,6 +24,10 @@ class MyGymApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // El catálogo se descarga (o se retoma) en segundo plano nada más abrir la app, como si
+        // viniera incluido: cuando alguien vaya a buscar un ejercicio, ya estará. Se lanza en
+        // appScope para que crear el catálogo (leer la tabla de traducciones) no ocupe el hilo principal.
+        container.appScope.launch { container.catalog.startSync() }
     }
 
     /** Coil sin decodificador de GIF solo enseña el primer fotograma. Aquí se le añade. */
