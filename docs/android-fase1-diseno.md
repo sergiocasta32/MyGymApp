@@ -1,6 +1,6 @@
 # MyGymApp Android · Diseño de la fase 1 (modelo y catálogo)
 
-Fecha: 2026-12-11 · Estado: aprobado (2026-12-11)
+Fecha: 2026-12-11 · Estado: implementado (2026-12-12)
 
 Idea completa del producto: el documento de idea del proyecto
 (fuera del repo). Arquitectura de referencia: el proyecto MisGastos
@@ -17,7 +17,7 @@ Para qué sirve:
 
 1. **Uso real**: cuatro usuarias la usarán en el gimnasio.
    El catálogo es la base de las rutinas (fase 2) y del entreno en vivo (fase 3).
-2. **Portfolio**: el repositorio es público (`github.com/sergiocasta32/MyGymApp`).
+2. **Portfolio**: el repositorio es público.
    El código y el historial de commits tienen que estar limpios y ser explicables.
 3. **Aprendizaje**: Room,
    Retrofit, la descarga paginada y Coil son conceptos nuevos respecto a MisGastos.
@@ -27,11 +27,20 @@ Para qué sirve:
 - Descargar una vez los ~1.500 ejercicios de ExerciseDB V1 y guardarlos en Room.
 - Nombres de ejercicio, partes del cuerpo, material y músculos **en español**.
 - Buscar en español o en inglés, sin distinguir mayúsculas ni tildes.
-- Filtrar por parte del cuerpo y por material.
+- Filtrar por músculo principal y por material, como Hevy.
 - Ver el detalle de un ejercicio con su GIF animado.
 - Funcionar sin conexión una vez descargado el catálogo. Los GIF ya vistos quedan en
   la caché de imágenes.
 - Modelo de entrenamiento en Kotlin puro con tests escritos primero en rojo.
+
+## Cambios tras probar la app (2026-12-12)
+
+- El catálogo debe sentirse **incluido en la app**, como en Hevy, Strong o Jefit: la descarga
+  empieza al abrir la app (no al entrar en la pantalla), con 0,3 s de pausa entre tandas
+  (~25 s en total, una sola vez) y sin aviso grande: solo una barra fina mientras descarga.
+- Filtro por **músculo principal** (`targetMuscles`) en lugar de parte del cuerpo.
+- Lista: imagen fija (primer fotograma). El GIF animado, solo en el detalle.
+- Las rutinas (fase 2) se guardarán en Firebase con login de Google, como dice el PDF.
 
 ## No objetivos (fase 1)
 
