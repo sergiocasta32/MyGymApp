@@ -1,2 +1,15 @@
 # Configuración local del IDE al abrir la carpeta raíz
 .idea/
+
+# Firebase Android (no es secreto, pero cada uno usa el suyo)
+android/app/google-services.json
+
+# Claves de firma
+*.keystore
+*.jks
+
+# Salida local del script de nombres del catálogo (datos de la API, no se suben)
+tools/catalog-names/out/
+
+# Volcados de errores de herramientas en Windows
+*.stackdump
