@@ -1,6 +1,9 @@
 package com.sergiocv.mygymapp.data
 
 import com.sergiocv.mygymapp.data.local.SyncStateEntity
+import com.sergiocv.mygymapp.data.remote.ExerciseDto
+import com.sergiocv.mygymapp.data.remote.ExercisePageDto
+import com.sergiocv.mygymapp.data.remote.PageMetaDto
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.serialization.SerializationException
@@ -166,6 +169,53 @@ class RoomExerciseCatalogSyncTest {
         advanceUntilIdle()
 
         assertEquals(FailureReason.SERVER, (catalog.syncStatus.value as SyncStatus.Failed).reason)
+    }
+
+    /** Un fallo de la base de datos (p. ej. disco lleno) no debe cerrar la app. */
+    @Test
+    fun databaseError_failsWithoutCrashing() = runTest {
+        dao.failOnWrite = IllegalStateException("disco lleno")
+        val catalog = catalog()
+
+        catalog.startSync()
+        advanceUntilIdle()
+
+        assertEquals(FailureReason.SERVER, (catalog.syncStatus.value as SyncStatus.Failed).reason)
+    }
+
+    /** "Hay más páginas" pero sin cursor: no se puede seguir, pero tampoco está completo. */
+    @Test
+    fun nextPageWithoutCursor_failsInsteadOfCompleting() = runTest {
+        api.replacePage(
+            null,
+            ExercisePageDto(
+                meta = PageMetaDto(total = 6, hasNextPage = true, nextCursor = null),
+                data = listOf(ExerciseDto(exerciseId = "a1", name = "exercise a1")),
+            ),
+        )
+        val catalog = catalog()
+
+        catalog.startSync()
+        advanceUntilIdle()
+
+        assertEquals(FailureReason.SERVER, (catalog.syncStatus.value as SyncStatus.Failed).reason)
+        assertEquals(false, dao.syncState?.complete ?: false)
+    }
+
+    /**
+     * La Application (hilo de fondo) y el ViewModel (hilo principal) llaman a startSync()
+     * casi a la vez. Se simula con muchos hilos: solo debe haber una descarga.
+     */
+    @Test
+    fun startSync_fromManyThreads_runsOneDownload() = runTest {
+        val catalog = catalog()
+
+        val threads = List(50) { Thread { catalog.startSync() } }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, "a2", "b2"), api.requests)
     }
 
     @Test

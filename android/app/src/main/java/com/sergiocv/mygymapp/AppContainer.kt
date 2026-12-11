@@ -1,6 +1,7 @@
 package com.sergiocv.mygymapp
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import com.sergiocv.mygymapp.data.ExerciseCatalog
 import com.sergiocv.mygymapp.data.ExerciseNames
@@ -8,6 +9,7 @@ import com.sergiocv.mygymapp.data.RoomExerciseCatalog
 import com.sergiocv.mygymapp.data.loadExerciseNames
 import com.sergiocv.mygymapp.data.local.CatalogDatabase
 import com.sergiocv.mygymapp.data.remote.createExerciseDbApi
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,9 +24,15 @@ class AppContainer(private val context: Context) {
 
     /**
      * Corrutinas que viven tanto como la app, no como una pantalla: la descarga del catálogo.
-     * SupervisorJob: si una falla, las demás siguen.
+     * SupervisorJob: si una falla, las demás siguen. El CoroutineExceptionHandler es una red de
+     * seguridad: sin él, una excepción que nadie capture cerraría la app. Cada tarea debe tratar
+     * sus propios errores; esto solo evita el cierre si se escapa alguno.
      */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, error ->
+            Log.e("AppContainer", "Error no capturado en appScope", error)
+        },
+    )
 
     private val database: CatalogDatabase =
         Room.databaseBuilder(context, CatalogDatabase::class.java, "catalog.db").build()
