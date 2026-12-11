@@ -4,6 +4,8 @@ import com.sergiocv.mygymapp.data.remote.ExerciseDbApi
 import com.sergiocv.mygymapp.data.remote.ExerciseDto
 import com.sergiocv.mygymapp.data.remote.ExercisePageDto
 import com.sergiocv.mygymapp.data.remote.PageMetaDto
+import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.HttpException
 import retrofit2.Response
@@ -43,6 +45,17 @@ class FakeExerciseDbApi : ExerciseDbApi {
     )
 }
 
-/** Respuesta HTTP de error, como la que lanza Retrofit (429 = demasiadas peticiones). */
-fun httpError(code: Int): HttpException =
-    HttpException(Response.error<Any>(code, "".toResponseBody()))
+/**
+ * Respuesta HTTP de error, como la que lanza Retrofit (429 = demasiadas peticiones).
+ * [retryAfterSeconds]: cabecera Retry-After, con la que la API dice cuánto esperar.
+ */
+fun httpError(code: Int, retryAfterSeconds: Long? = null): HttpException {
+    val raw = okhttp3.Response.Builder()
+        .code(code)
+        .message("error")
+        .protocol(Protocol.HTTP_1_1)
+        .request(Request.Builder().url("https://oss.exercisedb.dev/").build())
+        .apply { if (retryAfterSeconds != null) header("Retry-After", retryAfterSeconds.toString()) }
+        .build()
+    return HttpException(Response.error<Any>("".toResponseBody(), raw))
+}

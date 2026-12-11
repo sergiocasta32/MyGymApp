@@ -86,6 +86,18 @@ class RoomExerciseCatalogQueryTest {
         )
     }
 
+    /** Un duplicado de la API (otro id, mismo nombre, músculo y material) no sale dos veces. */
+    @Test
+    fun observe_hidesDuplicates() = runTest {
+        givenSavedCatalog()
+        val duplicate = ExerciseDto("bench2", "barbell bench press", targetMuscles = listOf("pectorals"), equipments = listOf("barbell"))
+        dao.upsertAll(listOf(duplicate.toEntity(ExerciseNames(1, mapOf("bench2" to "Press de banca libre")))))
+
+        val result = catalog().observe("press banca", null, null).first()
+
+        assertEquals(1, result.size)
+    }
+
     @Test
     fun observeById_existing() = runTest {
         givenSavedCatalog()

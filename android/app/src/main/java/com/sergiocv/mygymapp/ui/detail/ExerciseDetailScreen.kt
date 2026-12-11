@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -78,9 +79,21 @@ private fun ExerciseDetailContent(exercise: Exercise) {
  * El GIF animado: solo se descarga aquí, al abrir el detalle. Coil lo anima gracias al
  * decodificador de GIF de MyGymApplication y lo guarda en caché para verlo sin conexión.
  * Sin red y sin caché: un hueco del mismo tamaño con el nombre, nunca un error.
+ *
+ * Los GIF de la API gratuita miden 180×180 px. A todo el ancho se ampliarían unas 6 veces y
+ * se verían borrosos; con un máximo de 240 dp, centrado, se nota mucho menos.
  */
 @Composable
 private fun ExerciseGif(exercise: Exercise) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+        ExerciseGifImage(exercise, Modifier.widthIn(max = GIF_MAX_WIDTH))
+    }
+}
+
+private val GIF_MAX_WIDTH = 240.dp
+
+@Composable
+private fun ExerciseGifImage(exercise: Exercise, modifier: Modifier) {
     SubcomposeAsyncImage(
         model = exercise.gifUrl,
         contentDescription = "Animación de ${exercise.name}",
@@ -91,7 +104,7 @@ private fun ExerciseGif(exercise: Exercise) {
                 Text(exercise.name, textAlign = TextAlign.Center, modifier = Modifier.align(Alignment.Center))
             }
         },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(16.dp))

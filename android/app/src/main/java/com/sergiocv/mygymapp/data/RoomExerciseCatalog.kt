@@ -10,6 +10,7 @@ import com.sergiocv.mygymapp.model.Exercise
 import com.sergiocv.mygymapp.model.Muscle
 import com.sergiocv.mygymapp.model.matchesQuery
 import com.sergiocv.mygymapp.model.normalizeForSearch
+import com.sergiocv.mygymapp.model.withoutDuplicates
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 
+/** Tope de espera por un Retry-After: más de un minuto parecería que la app se ha colgado. */
+private const val MAX_RETRY_AFTER_MILLIS = 60_000L
+
 /**
  * Catálogo guardado en Room y descargado de ExerciseDB por tandas.
  *
@@ -32,6 +36,8 @@ import retrofit2.HttpException
  *   tanto como la app: girar el móvil o cambiar de pantalla no la corta.
  * @param pauseMillis espera entre tandas, para respetar los límites de la API (~25 s en total).
  * @param maxRetries reintentos ante un 429 o un 5xx antes de rendirse.
+ *
+ * Con 429 la API manda "Retry-After: <segundos>" (unos 10 s): esperar menos no sirve de nada.
  */
 class RoomExerciseCatalog(
     private val api: ExerciseDbApi,
@@ -39,7 +45,7 @@ class RoomExerciseCatalog(
     private val names: ExerciseNames,
     private val scope: CoroutineScope,
     private val pauseMillis: Long = 300,
-    private val maxRetries: Int = 3,
+    private val maxRetries: Int = 4,
 ) : ExerciseCatalog {
 
     private val _syncStatus = MutableStateFlow<SyncStatus>(SyncStatus.Idle)
@@ -105,10 +111,17 @@ class RoomExerciseCatalog(
                 val retryable = e.code() == 429 || e.code() >= 500
                 if (!retryable || attempt >= maxRetries) throw e
                 attempt++
-                delay(pauseMillis * (1L shl attempt)) // 2×, 4×, 8× la pausa normal
+                // Si la API dice cuánto esperar (Retry-After), se le hace caso; si no, 2×, 4×, 8×… la pausa.
+                delay(retryAfterMillis(e) ?: (pauseMillis * (1L shl attempt)))
             }
         }
     }
+
+    /** Segundos de la cabecera Retry-After, en milisegundos y como mucho un minuto. null si no viene. */
+    private fun retryAfterMillis(e: HttpException): Long? =
+        e.response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
+            ?.takeIf { it >= 0 }
+            ?.let { minOf(it * 1_000, MAX_RETRY_AFTER_MILLIS) }
 
     private suspend fun fail(reason: FailureReason, state: SyncStateEntity) {
         _syncStatus.value = SyncStatus.Failed(saved = dao.count(), total = state.total, reason = reason)
@@ -125,6 +138,7 @@ class RoomExerciseCatalog(
                 entities
                     .filter { matchesQuery(it.searchText, query) }
                     .map { it.toExercise() }
+                    .withoutDuplicates()
                     // La clave de orden se calcula una vez por ejercicio, no en cada comparación.
                     .map { it to normalizeForSearch(it.name) }
                     .sortedBy { (_, sortKey) -> sortKey }
