@@ -1,8 +1,8 @@
 package com.sergiocv.mygymapp.ui.catalog
 
 import com.sergiocv.mygymapp.data.SyncStatus
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
+import com.sergiocv.mygymapp.model.Muscle
 import com.sergiocv.mygymapp.testutil.MainDispatcherRule
 import com.sergiocv.mygymapp.ui.FakeExerciseCatalog
 import com.sergiocv.mygymapp.ui.testExercise
@@ -63,15 +63,15 @@ class CatalogViewModelTest {
     }
 
     @Test
-    fun bodyPartSelectedAndCleared() = runTest {
+    fun muscleSelectedAndCleared() = runTest {
         val viewModel = viewModelObserved()
 
-        viewModel.onBodyPartSelected(BodyPart.CHEST)
-        assertEquals(BodyPart.CHEST, catalog.observeCalls.last().second)
+        viewModel.onMuscleSelected(Muscle.PECTORALS)
+        assertEquals(Muscle.PECTORALS, catalog.observeCalls.last().second)
 
-        viewModel.onBodyPartSelected(null)
+        viewModel.onMuscleSelected(null)
         assertNull(catalog.observeCalls.last().second)
-        assertNull(viewModel.uiState.value.bodyPart)
+        assertNull(viewModel.uiState.value.muscle)
     }
 
     @Test
@@ -111,7 +111,7 @@ class CatalogViewModelTest {
 
     @Test
     fun noResults_withFilter_isShown() {
-        assertTrue(CatalogUiState(bodyPart = BodyPart.NECK, exercises = emptyList()).showNoResults)
+        assertTrue(CatalogUiState(muscle = Muscle.CALVES, exercises = emptyList()).showNoResults)
     }
 
     @Test

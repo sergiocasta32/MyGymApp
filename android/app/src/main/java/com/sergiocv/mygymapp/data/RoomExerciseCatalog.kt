@@ -5,9 +5,9 @@ import com.sergiocv.mygymapp.data.local.SyncStateEntity
 import com.sergiocv.mygymapp.data.remote.EXERCISE_DB_PAGE_SIZE
 import com.sergiocv.mygymapp.data.remote.ExerciseDbApi
 import com.sergiocv.mygymapp.data.remote.ExercisePageDto
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
 import com.sergiocv.mygymapp.model.Exercise
+import com.sergiocv.mygymapp.model.Muscle
 import com.sergiocv.mygymapp.model.matchesQuery
 import com.sergiocv.mygymapp.model.normalizeForSearch
 import java.io.IOException
@@ -30,7 +30,7 @@ import retrofit2.HttpException
  *
  * @param scope donde corre la descarga. En la app es el appScope del AppContainer, que vive
  *   tanto como la app: girar el móvil o cambiar de pantalla no la corta.
- * @param pauseMillis espera entre tandas, para respetar los límites de la API.
+ * @param pauseMillis espera entre tandas, para respetar los límites de la API (~25 s en total).
  * @param maxRetries reintentos ante un 429 o un 5xx antes de rendirse.
  */
 class RoomExerciseCatalog(
@@ -38,7 +38,7 @@ class RoomExerciseCatalog(
     private val dao: ExerciseDao,
     private val names: ExerciseNames,
     private val scope: CoroutineScope,
-    private val pauseMillis: Long = 1_000,
+    private val pauseMillis: Long = 300,
     private val maxRetries: Int = 3,
 ) : ExerciseCatalog {
 
@@ -119,8 +119,8 @@ class RoomExerciseCatalog(
      * búsqueda necesita todas las palabras y sin tildes. flowOn: ese trabajo va fuera del
      * hilo principal, para no trabar la pantalla al escribir.
      */
-    override fun observe(query: String, bodyPart: BodyPart?, equipment: Equipment?): Flow<List<Exercise>> =
-        dao.observe(bodyPart?.apiName, equipment?.apiName)
+    override fun observe(query: String, muscle: Muscle?, equipment: Equipment?): Flow<List<Exercise>> =
+        dao.observe(muscle?.apiName, equipment?.apiName)
             .map { entities ->
                 entities
                     .filter { matchesQuery(it.searchText, query) }

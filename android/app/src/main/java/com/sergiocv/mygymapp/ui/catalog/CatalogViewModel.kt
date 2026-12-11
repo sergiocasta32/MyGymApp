@@ -7,8 +7,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sergiocv.mygymapp.MyGymApplication
 import com.sergiocv.mygymapp.data.ExerciseCatalog
-import com.sergiocv.mygymapp.model.BodyPart
 import com.sergiocv.mygymapp.model.Equipment
+import com.sergiocv.mygymapp.model.Muscle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
 /** Búsqueda y filtros elegidos en pantalla. */
 private data class Filters(
     val query: String = "",
-    val bodyPart: BodyPart? = null,
+    val muscle: Muscle? = null,
     val equipment: Equipment? = null,
 )
 
@@ -34,13 +34,13 @@ class CatalogViewModel(private val catalog: ExerciseCatalog) : ViewModel() {
      * y empieza la nueva: nunca llegan resultados de una búsqueda vieja.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val exercises = filters.flatMapLatest { catalog.observe(it.query, it.bodyPart, it.equipment) }
+    private val exercises = filters.flatMapLatest { catalog.observe(it.query, it.muscle, it.equipment) }
 
     val uiState: StateFlow<CatalogUiState> =
         combine(filters, exercises, catalog.syncStatus) { filters, exercises, sync ->
             CatalogUiState(
                 query = filters.query,
-                bodyPart = filters.bodyPart,
+                muscle = filters.muscle,
                 equipment = filters.equipment,
                 exercises = exercises,
                 sync = sync,
@@ -59,7 +59,7 @@ class CatalogViewModel(private val catalog: ExerciseCatalog) : ViewModel() {
 
     fun onQueryChange(query: String) = filters.update { it.copy(query = query) }
 
-    fun onBodyPartSelected(bodyPart: BodyPart?) = filters.update { it.copy(bodyPart = bodyPart) }
+    fun onMuscleSelected(muscle: Muscle?) = filters.update { it.copy(muscle = muscle) }
 
     fun onEquipmentSelected(equipment: Equipment?) = filters.update { it.copy(equipment = equipment) }
 

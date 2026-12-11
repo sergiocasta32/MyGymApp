@@ -20,11 +20,11 @@ class FakeExerciseDao : ExerciseDao {
     /** Filtros con los que se ha llamado a observe(), para comprobarlos en los tests. */
     val observeCalls = mutableListOf<Pair<String?, String?>>()
 
-    override fun observe(bodyPart: String?, equipment: String?): Flow<List<ExerciseEntity>> {
-        observeCalls += bodyPart to equipment
+    override fun observe(muscle: String?, equipment: String?): Flow<List<ExerciseEntity>> {
+        observeCalls += muscle to equipment
         return exercises.map { all ->
             all.values.filter {
-                (bodyPart == null || bodyPart in it.bodyParts) &&
+                (muscle == null || muscle in it.targetMuscles) &&
                     (equipment == null || equipment in it.equipments)
             }
         }

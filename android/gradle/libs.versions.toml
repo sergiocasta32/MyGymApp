@@ -7,7 +7,9 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 composeBom = "2026.03.01"
 activityCompose = "1.13.0"
-lifecycle = "2.10.0"
+# 2.11.0: la que pide navigation-compose 2.10.2.
+lifecycle = "2.11.0"
+navigation = "2.10.2"
 # 1.11.0 es la compilada con Kotlin 2.3.20 (la 1.12+ exige Kotlin 2.4).
 kotlinxSerialization = "1.11.0"
 room = "2.8.5"
@@ -42,6 +44,7 @@ retrofit-converter-kotlinx-serialization = { group = "com.squareup.retrofit2", n
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-gif = { group = "io.coil-kt.coil3", name = "coil-gif", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
