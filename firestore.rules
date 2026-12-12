@@ -1,0 +1,49 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cuentas que pueden guardar: un documento vacío por uid en allowedUsers.
+    // Se crean y se borran desde la consola de Firebase (la app no puede ni leerlos).
+    // Así los uid no aparecen en el repositorio y dar acceso no exige desplegar reglas.
+    function canWrite() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.uid));
+    }
+
+    match /allowedUsers/{uid} {
+      allow read, write: if false;
+    }
+
+    // Cada usuaria solo ve y toca sus propias rutinas.
+    match /users/{uid} {
+
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      match /routines/{routineId} {
+
+        // Las reglas no pueden recorrer listas: se valida la forma de primer nivel.
+        // Cada ejercicio y serie los valida la app (isValidRoutine).
+        function isValidRoutine(r) {
+          return r.keys().hasOnly(['name', 'exercises', 'createdAt', 'updatedAt'])
+            && r.keys().hasAll(['name', 'exercises'])
+            && r.name is string && r.name.size() > 0 && r.name.size() <= 100
+            && r.exercises is list && r.exercises.size() > 0 && r.exercises.size() <= 50
+            && (!('createdAt' in r) || r.createdAt is timestamp)
+            && (!('updatedAt' in r) || r.updatedAt is timestamp);
+        }
+
+        allow read: if isOwner();
+        allow delete: if isOwner() && canWrite();
+        allow create, update: if isOwner() && canWrite() && isValidRoutine(request.resource.data);
+      }
+    }
+
+    // Todo lo demás, cerrado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
