@@ -13,3 +13,9 @@ tools/catalog-names/out/
 
 # Volcados de errores de herramientas en Windows
 *.stackdump
+
+# Firebase CLI: proyecto elegido en local (no se publica) y logs
+.firebaserc
+firebase-debug.log*
+firestore-debug.log*
+.firebase/
