@@ -5,8 +5,7 @@ Fecha: 2026-12-12 · Estado: aprobado (2026-12-12)
 Idea completa del producto: el documento de idea del proyecto
 (fuera del repo). Fase anterior: `docs/android-fase1-diseno.md` (catálogo, implementada).
 Referencia de código para login, Firestore y reglas: un proyecto personal anterior
-(`data/AuthRepository.kt`, `firestore.rules`,
-`docs/SETUP_FIREBASE.md`).
+(su login, su repositorio de Firestore, sus reglas y su guía de Firebase).
 
 ## Intención
 
@@ -82,7 +81,7 @@ Decididos el 2026-12-12:
   uid de las usuarias no se publican en el repositorio, y dar o quitar acceso es crear o
   borrar un documento en la consola, sin desplegar reglas. Coste: una lectura extra por
   escritura (irrelevante con 4 usuarias en el plan gratuito).
-- En `firestore.rules` como el proyecto de referencia. Descartado: publicaría los 4 uid en GitHub.
+- En `firestore.rules`, como el proyecto de referencia. Descartado: publicaría los 4 uid en GitHub.
 
 **Qué pasa si Android cierra la app con el editor abierto**
 - **Se conserva el borrador** ← *elegido*. El borrador (incluidos los textos

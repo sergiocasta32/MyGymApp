@@ -197,8 +197,8 @@ Para qué sirve:
 
 Coincide con el borrador de Firestore del PDF para que la fase 2 solo añada el mapeo.
 
-- `Weight`: gramos en `Long` (82,5 kg → 82500). Parseo de texto como en `Money` de
-  el proyecto de referencia: `"82"`, `"82,5"`, `"82.5"`, como mucho 3 decimales de kg; nunca `Double`.
+- `Weight`: gramos en `Long` (82,5 kg → 82500). Parseo de texto como en el proyecto
+  de referencia: `"82"`, `"82,5"`, `"82.5"`, como mucho 3 decimales de kg; nunca `Double`.
   Formato en la UI: `82,5 kg`.
 - `RoutineSet`: `reps`, `weightGrams`, `restSec`. `RoutineExercise`: `exerciseId` +
   lista de series. `Routine`: `id`, `name`, ejercicios.
@@ -233,7 +233,7 @@ AppContainer (creado en MyGymApplication): crea Retrofit, la base de datos Room,
 la tabla de traducciones, el catálogo y el appScope; cada ViewModel tiene su Factory.
 ```
 
-- Paquetes como el proyecto de referencia: `model/` (Kotlin puro: modelo de entrenamiento, `Weight`,
+- Paquetes como en el proyecto de referencia: `model/` (Kotlin puro: modelo de entrenamiento, `Weight`,
   partes del cuerpo/material/músculos, normalización de búsqueda), `data/` (API, Room,
   catálogo, traducciones), `ui/` (una carpeta por pantalla con su ViewModel y su
   UiState, más `theme/`).
